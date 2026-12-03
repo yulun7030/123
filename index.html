@@ -1,0 +1,225 @@
+<!DOCTYPE html> <!-- 宣告文件類型為 HTML5 -->
+<html lang="zh-TW"> <!-- 設定網頁語言為繁體中文 -->
+<head> <!-- 網頁標頭區塊開始 -->
+  <meta charset="UTF-8"> <!-- 設定字元編碼為 UTF-8 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"> <!-- 設定響應式視窗比例 -->
+  <title>五島美食兼差物語：土耳其熱氣球與關渡紅橋群島</title> <!-- 設定網頁標題 -->
+  <link rel="icon" href="data:,"> <!-- 避免瀏覽器請求不存在的 favicon 產生 404 錯誤 -->
+  <style> /* 內嵌 CSS 樣式開始 */
+    * { box-sizing: border-box; font-family: 'Segoe UI', 'Microsoft JhengHei', sans-serif; user-select: none; } /* 設定全域字體與禁止反白選取 */
+    body { margin: 0; overflow: hidden; background: #cfe8ff; } /* 移除邊界並隱藏捲軸 */
+
+    /* 左上角現金、連擊 Combo、主廚稱號與五島集章進度 */
+    #hud-top-left { position: fixed; top: 16px; left: 16px; background: rgba(255, 253, 249, 0.94); backdrop-filter: blur(12px); border-radius: 18px; padding: 14px 18px; border: 2px solid #ffffff; box-shadow: 0 10px 28px rgba(15, 23, 42, 0.12); z-index: 10; width: 345px; } /* 左上資訊卡樣式 */
+    .cash-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; } /* 現金與連擊列 */
+    .cash-value { font-size: 24px; font-weight: 900; color: #059669; } /* 現金金額翠綠樣式 */
+    .combo-badge { background: linear-gradient(135deg, #f97316, #ef4444); color: #ffffff; font-size: 12px; font-weight: 900; padding: 4px 10px; border-radius: 999px; box-shadow: 0 3px 10px rgba(239, 68, 68, 0.35); } /* Combo 連擊徽章 */
+    .rank-row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; flex-wrap: wrap; } /* 稱號與地點並排 */
+    .rank-badge { background: #fef3c7; color: #b45309; font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px; } /* 廚師稱號 */
+    .island-badge { background: #fee2e2; color: #b91c1c; font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px; } /* 當前島嶼徽章 */
+    .story-text { font-size: 12.5px; color: #334155; line-height: 1.45; margin: 0 0 8px 0; } /* 故事進度文案 */
+    .quest-bar { display: flex; gap: 4px; flex-wrap: wrap; } /* 五島集章進度列 */
+    .quest-pill { font-size: 11px; padding: 2px 7px; border-radius: 6px; background: #e2e8f0; color: #475569; font-weight: 700; } /* 未完成集章 */
+    .quest-pill.done { background: #dcfce7; color: #15803d; } /* 已完成集章 */
+
+    /* 右上角五座島嶼傳送導航、兼差按鈕與現金升級商店 */
+    #hud-top-right { position: fixed; top: 16px; right: 16px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; z-index: 10; } /* 右上控制區 */
+    .island-nav { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; max-width: 490px; } /* 島嶼按鈕列 */
+    .nav-btn { border: none; background: rgba(255, 253, 249, 0.92); color: #1e293b; padding: 6px 11px; border-radius: 10px; font-size: 12px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 10px rgba(15,23,42,0.08); transition: all 0.15s; } /* 導航按鈕 */
+    .nav-btn:hover { transform: translateY(-1px); background: #ffffff; } /* 懸停效果 */
+    .nav-btn.active { background: #dc2626; color: #ffffff; box-shadow: 0 6px 14px rgba(220, 38, 38, 0.35); } /* 當前島嶼高亮 */
+    .action-row { display: flex; gap: 8px; } /* 按鈕並排 */
+    #work-btn { border: none; background: linear-gradient(135deg, #f59e0b, #ea580c); color: #ffffff; padding: 9px 16px; border-radius: 12px; font-size: 13px; font-weight: 800; cursor: pointer; box-shadow: 0 6px 18px rgba(234, 88, 12, 0.35); } /* 接下兼差按鈕 */
+    #work-btn:disabled { background: #94a3b8; box-shadow: none; cursor: not-allowed; } /* 禁用狀態 */
+    #shop-btn { border: none; background: linear-gradient(135deg, #0ea5e9, #2563eb); color: #ffffff; padding: 9px 14px; border-radius: 12px; font-size: 13px; font-weight: 800; cursor: pointer; box-shadow: 0 6px 18px rgba(37, 99, 235, 0.3); } /* 升級商店按鈕 */
+
+    /* 底部操作提示 */
+    #hud-bottom { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); background: rgba(15, 23, 42, 0.8); color: #f8fafc; padding: 7px 18px; border-radius: 999px; font-size: 12px; backdrop-filter: blur(8px); z-index: 10; white-space: nowrap; } /* 底部提示條 */
+
+    /* 彈窗遮罩與熊大上菜風廚房工作台卡片 */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(6px); display: none; justify-content: center; align-items: center; z-index: 30; } /* 全螢幕遮罩 */
+    .modal-card { width: 580px; max-width: 94vw; background: #fffdf9; border-radius: 24px; padding: 22px 26px; box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28); border: 2px solid #ffffff; color: #0f172a; } /* 彈窗卡片 */
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; } /* 標題列 */
+    .modal-title { margin: 0; font-size: 20px; font-weight: 900; } /* 標題字 */
+    .close-btn { border: none; background: #e2e8f0; color: #334155; width: 32px; height: 32px; border-radius: 50%; font-weight: 800; cursor: pointer; } /* 關閉鈕 */
+
+    /* 客人頭像 ＋ 點餐氣泡 ＋ 耐心條 */
+    .customer-bubble-row { display: flex; align-items: center; gap: 14px; background: #fef3c7; border: 2px solid #f59e0b; border-radius: 18px; padding: 12px 16px; margin-bottom: 14px; } /* 客人點餐區 */
+    .customer-avatar { font-size: 42px; background: #ffffff; width: 60px; height: 60px; border-radius: 50%; display: flex; justify-content: center; align-items: center; box-shadow: 0 4px 10px rgba(0,0,0,0.08); flex-shrink: 0; } /* 客人圓形頭像 */
+    .bubble-content { flex: 1; } /* 點餐氣泡內容區 */
+    .bubble-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; } /* 客人名稱與賞金列 */
+    .order-customer { font-size: 13px; font-weight: 800; color: #92400e; } /* 客人名稱 */
+    .order-price { font-size: 17px; font-weight: 900; color: #059669; } /* 訂單基礎金額 */
+    .order-item { font-size: 16px; font-weight: 900; color: #1e293b; margin-bottom: 6px; } /* 具體點餐要求 */
+    .patience-wrap { width: 100%; height: 8px; background: #fde68a; border-radius: 99px; overflow: hidden; } /* 耐心條底軌 */
+    #patience-fill { width: 100%; height: 100%; background: #10b981; transition: width 0.1s, background 0.2s; } /* 動態耐心條 */
+
+    /* 動態廚房互動舞台 */
+    #kitchen-stage { min-height: 230px; border-radius: 18px; background: linear-gradient(180deg, #f8fafc, #f1f5f9); border: 2px solid #cbd5e1; padding: 16px; display: flex; flex-direction: column; justify-content: center; align-items: center; margin-bottom: 14px; position: relative; } /* 廚房舞台容器 */
+    #kitchen-feedback { font-size: 14px; font-weight: 800; color: #1e293b; text-align: center; margin-top: 10px; min-height: 22px; } /* 即時評價回饋文字 */
+
+    /* 【1. 珍奶店專屬 UI】透明飲料杯與水位填充 */
+    .boba-cup-wrap { position: relative; width: 92px; height: 145px; border: 4px solid #475569; border-top: none; border-radius: 0 0 18px 18px; background: rgba(255,255,255,0.85); overflow: hidden; box-shadow: 0 6px 16px rgba(0,0,0,0.08); } /* 透明手搖杯身 */
+    #boba-liquid { position: absolute; bottom: 0; left: 0; width: 100%; height: 0%; background: linear-gradient(180deg, #d97706, #b45309); transition: height 0.03s linear; } /* 奶茶液體高度 */
+    .boba-target-line { position: absolute; bottom: 92%; left: 0; width: 100%; height: 8%; background: rgba(34, 197, 94, 0.35); border-top: 2px dashed #16a34a; border-bottom: 2px dashed #16a34a; z-index: 2; } /* 92%~100% 黃金滿杯線 */
+    .boba-pearls { position: absolute; bottom: 4px; left: 0; width: 100%; text-align: center; font-size: 14px; letter-spacing: 2px; z-index: 3; } /* 杯底黑糖珍珠 */
+    #boba-stream { position: absolute; top: 8px; width: 10px; height: 0px; background: #d97706; border-radius: 99px; transition: height 0.08s; } /* 倒茶水柱 */
+
+    /* 【2. 拉麵店專屬 UI】拉麵碗組裝與配料盤 */
+    .ramen-bowl-box { width: 170px; height: 95px; background: #1e293b; border-radius: 0 0 85px 85px; display: flex; flex-direction: column; justify-content: center; align-items: center; color: #fde047; font-size: 24px; border-top: 6px solid #ef4444; box-shadow: 0 8px 20px rgba(0,0,0,0.15); margin-bottom: 12px; } /* 日式拉麵大碗 */
+    .topping-grid { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; } /* 配料選擇按鈕列 */
+    .ing-btn { border: 2px solid #cbd5e1; background: #ffffff; padding: 8px 12px; border-radius: 12px; font-size: 13px; font-weight: 800; cursor: pointer; transition: all 0.12s; } /* 食材按鈕 */
+    .ing-btn:hover:not(:disabled) { border-color: #f97316; background: #fff7ed; transform: translateY(-2px); } /* 懸停效果 */
+    .ing-btn:disabled { opacity: 0.45; cursor: not-allowed; } /* 已加入禁用 */
+
+    /* 【3. 冰淇淋店專屬 UI】甜筒疊疊樂與三種口味機 */
+    .cone-display { display: flex; flex-direction: column-reverse; align-items: center; min-height: 115px; justify-content: flex-start; margin-bottom: 10px; } /* 甜筒垂直堆疊區 */
+    .cone-base { width: 0; height: 0; border-left: 22px solid transparent; border-right: 22px solid transparent; border-top: 46px solid #d97706; } /* 餅乾甜筒三角形 */
+    .scoop-ball { width: 42px; height: 32px; border-radius: 50%; margin-bottom: -8px; box-shadow: inset -4px -4px 8px rgba(0,0,0,0.15); } /* 冰淇淋球造型 */
+
+    /* 【4. 牛排店專屬 UI】鐵板牛排雙面計時煎烤 */
+    .grill-pan { width: 220px; height: 110px; background: #1e293b; border-radius: 20px; border: 4px solid #475569; display: flex; flex-direction: column; justify-content: center; align-items: center; margin-bottom: 10px; box-shadow: inset 0 4px 12px rgba(0,0,0,0.5); } /* 鑄鐵煎鍋 */
+    #steak-meat { width: 125px; height: 64px; border-radius: 16px; background: #f87171; display: flex; justify-content: center; align-items: center; font-weight: 900; color: #ffffff; font-size: 14px; transition: background 0.2s, transform 0.25s; box-shadow: 0 4px 10px rgba(0,0,0,0.3); } /* 牛排肉塊 */
+    .steak-meters { display: flex; gap: 14px; width: 90%; } /* 正反兩面熟度條並排 */
+    .meter-box { flex: 1; } /* 單面熟度條容器 */
+    .meter-label { font-size: 11px; font-weight: 800; color: #475569; margin-bottom: 3px; } /* 標籤 */
+    .meter-track { height: 12px; background: #e2e8f0; border-radius: 99px; overflow: hidden; position: relative; } /* 熟度軌道 */
+    .meter-gold-zone { position: absolute; left: 60%; width: 25%; height: 100%; background: rgba(34, 197, 94, 0.35); border-left: 2px solid #16a34a; border-right: 2px solid #16a34a; } /* 60%~85% 黃金五分熟區間 */
+    .meter-fill { height: 100%; width: 0%; background: #f59e0b; } /* 當前煎烤進度 */
+
+    /* 【5. 咖哩店專屬 UI】大鍋熬煮與攪拌防焦 */
+    .curry-pot { width: 135px; height: 135px; border-radius: 50%; background: #334155; padding: 10px; display: flex; justify-content: center; align-items: center; box-shadow: 0 8px 20px rgba(0,0,0,0.18); margin-bottom: 10px; } /* 圓形咖哩大鍋 */
+    #curry-liquid { width: 100%; height: 100%; border-radius: 50%; background: #f59e0b; display: flex; justify-content: center; align-items: center; font-size: 36px; transition: transform 0.15s, background 0.2s; } /* 鍋內咖哩醬 */
+
+    /* 底部廚房主操作按鈕列 */
+    .chef-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; } /* 按鈕列 */
+    .action-btn { border: none; padding: 11px 20px; border-radius: 14px; font-size: 14px; font-weight: 800; cursor: pointer; transition: transform 0.12s; } /* 基礎按鈕 */
+    .action-btn:hover:not(:disabled) { transform: translateY(-2px); } /* 懸停微浮 */
+    .primary-cook-btn { background: #dc2626; color: #ffffff; box-shadow: 0 6px 16px rgba(220, 38, 38, 0.35); } /* 主要烹調鈕 */
+    .secondary-cook-btn { background: #2563eb; color: #ffffff; box-shadow: 0 6px 16px rgba(37, 99, 235, 0.3); } /* 輔助烹調鈕 */
+    .serve-btn { background: #10b981; color: #ffffff; box-shadow: 0 6px 16px rgba(16, 185, 129, 0.35); } /* 出餐收錢鈕 */
+
+    /* 現金升級商店與飄浮收錢特效 */
+    .upgrade-list { display: flex; flex-direction: column; gap: 10px; } /* 商店列表 */
+    .upgrade-item { display: flex; justify-content: space-between; align-items: center; background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 14px; padding: 12px 16px; } /* 升級項目 */
+    .upg-info h4 { margin: 0 0 3px 0; font-size: 15px; font-weight: 800; } /* 名稱 */
+    .upg-info p { margin: 0; font-size: 12px; color: #64748b; } /* 說明 */
+    .buy-btn { border: none; background: #059669; color: white; padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 800; cursor: pointer; } /* 購買按鈕 */
+    .buy-btn:disabled { background: #cbd5e1; color: #64748b; cursor: not-allowed; } /* 禁用樣式 */
+    .floating-cash { position: fixed; font-size: 22px; font-weight: 900; color: #059669; text-shadow: 0 2px 8px rgba(255,255,255,0.95); pointer-events: none; z-index: 50; animation: floatUp 1.15s ease-out forwards; } /* 金錢飄浮動畫 */
+    @keyframes floatUp { 0% { opacity: 1; transform: translateY(0) scale(0.9); } 100% { opacity: 0; transform: translateY(-65px) scale(1.2); } } /* 關鍵影格 */
+  </style> <!-- 內嵌 CSS 樣式結束 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script> <!-- 引入 p5.js 函式庫 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script> <!-- 引入 Three.js 函式庫 -->
+</head> <!-- 網頁標頭區塊結束 -->
+<body> <!-- 網頁主體區塊開始 -->
+
+  <!-- 左上角現金、Combo 連擊、主廚稱號與五島集章進度 -->
+  <div id="hud-top-left"> <!-- 左上資訊卡 -->
+    <div class="cash-row"> <!-- 現金與連擊列 -->
+      <span class="cash-value" id="cash-display">💰 $0</span> <!-- 累積現金 -->
+      <span class="combo-badge" id="combo-display">🔥 0 COMBO</span> <!-- 連擊數徽章 -->
+    </div> <!-- 列結束 -->
+    <div class="rank-row"> <!-- 稱號與位置列 -->
+      <span class="rank-badge" id="rank-display">🌱 實習小廚師</span> <!-- 廚師稱號 -->
+      <span class="island-badge" id="current-island-badge">📍 起點碼頭</span> <!-- 當前島嶼 -->
+    </div> <!-- 列結束 -->
+    <p class="story-text" id="story-display">歡迎來到土耳其熱氣球與關渡紅橋群島！地板、裝飾、天上與水下都充滿驚喜，快去五座美食島兼差吧！</p> <!-- 故事提示 -->
+    <div class="quest-bar"> <!-- 五島集章列 -->
+      <span class="quest-pill" id="q-1">🧋 珍奶 0/2</span> <!-- 珍奶島 -->
+      <span class="quest-pill" id="q-2">🍜 拉麵 0/2</span> <!-- 拉麵島 -->
+      <span class="quest-pill" id="q-3">🍨 冰品 0/2</span> <!-- 冰淇淋島 -->
+      <span class="quest-pill" id="q-4">🥩 牛排 0/2</span> <!-- 牛排島 -->
+      <span class="quest-pill" id="q-5">🍛 咖哩 0/2</span> <!-- 咖哩島 -->
+    </div> <!-- 集章列結束 -->
+  </div> <!-- 左上資訊卡結束 -->
+
+  <!-- 右上角島嶼導航、兼差按鈕與升級商店 -->
+  <div id="hud-top-right"> <!-- 右上控制區 -->
+    <div class="island-nav"> <!-- 島嶼導航列 -->
+      <button class="nav-btn active" id="btn-island-0" onclick="travelToIsland(0)">⚓ 起點碼頭</button> <!-- 起點 -->
+      <button class="nav-btn" id="btn-island-1" onclick="travelToIsland(1)">1. 🧋 珍奶島</button> <!-- 珍奶島 -->
+      <button class="nav-btn" id="btn-island-2" onclick="travelToIsland(2)">2. 🍜 拉麵島</button> <!-- 拉麵島 -->
+      <button class="nav-btn" id="btn-island-3" onclick="travelToIsland(3)">3. 🍨 冰淇淋島</button> <!-- 冰淇淋島 -->
+      <button class="nav-btn" id="btn-island-4" onclick="travelToIsland(4)">4. 🥩 牛排島</button> <!-- 牛排島 -->
+      <button class="nav-btn" id="btn-island-5" onclick="travelToIsland(5)">5. 🍛 咖哩島</button> <!-- 咖哩島 -->
+    </div> <!-- 導航列結束 -->
+    <div class="action-row"> <!-- 功能按鈕列 -->
+      <button id="shop-btn" onclick="openUpgradeShop()">🛒 廚具與島嶼升級</button> <!-- 升級商店 -->
+      <button id="work-btn" onclick="openChefWork()" disabled>⚓ 請先前往美食島嶼</button> <!-- 接下兼差 -->
+    </div> <!-- 按鈕列結束 -->
+  </div> <!-- 右上控制區結束 -->
+
+  <!-- 底部操作提示 -->
+  <div id="hud-bottom"> <!-- 底部提示條 -->
+    ⌨️ WASD / 方向鍵移動 ｜ 按 E 接下兼差（空白鍵可互動料理） ｜ 🖱️ 左鍵旋轉・滾輪縮放・游標上下調視角 (50°~20°)
+  </div> <!-- 底部提示條結束 -->
+
+  <!-- 熊大上菜風：五島專屬廚房兼差工作台 -->
+  <div id="chef-modal" class="modal-overlay"> <!-- 工作台遮罩 -->
+    <div class="modal-card"> <!-- 工作台卡片 -->
+      <div class="modal-header"> <!-- 頂部標題列 -->
+        <h2 class="modal-title" id="chef-modal-title">👨‍🍳 美食島廚房</h2> <!-- 店名標題 -->
+        <button class="close-btn" onclick="closeChefWork()">✕</button> <!-- 關閉按鈕 -->
+      </div> <!-- 標題列結束 -->
+
+      <!-- 客人頭像 ＋ 點餐氣泡 ＋ 耐心條 -->
+      <div class="customer-bubble-row"> <!-- 客人點餐列 -->
+        <div class="customer-avatar" id="customer-avatar">🐻</div> <!-- 客人可愛頭像 -->
+        <div class="bubble-content"> <!-- 點餐氣泡 -->
+          <div class="bubble-header"> <!-- 客人名與金額 -->
+            <span class="order-customer" id="order-customer">客人點餐：</span> <!-- 客人名稱 -->
+            <span class="order-price" id="order-price">+$100</span> <!-- 訂單賞金 -->
+          </div> <!-- 標題列結束 -->
+          <div class="order-item" id="order-item">點餐內容載入中...</div> <!-- 具體需求 -->
+          <div class="patience-wrap" title="客人耐心值"> <!-- 耐心條外框 -->
+            <div id="patience-fill"></div> <!-- 動態耐心條 -->
+          </div> <!-- 耐心條結束 -->
+        </div> <!-- 氣泡內容結束 -->
+      </div> <!-- 客人點餐列結束 -->
+
+      <!-- 動態切換的五種專屬廚房操作舞台 -->
+      <div id="kitchen-stage"></div> <!-- 由 JS 依島嶼動態渲染對應廚具畫面 -->
+
+      <!-- 底部動態操作按鈕區 -->
+      <div class="chef-actions" id="chef-actions"></div> <!-- 由 JS 依島嶼動態產生對應操作按鈕 -->
+    </div> <!-- 工作台卡片結束 -->
+  </div> <!-- 工作台遮罩結束 -->
+
+  <!-- 現金升級商店彈窗 -->
+  <div id="shop-modal" class="modal-overlay"> <!-- 商店遮罩 -->
+    <div class="modal-card"> <!-- 商店卡片 -->
+      <div class="modal-header"> <!-- 商店標題列 -->
+        <h2 class="modal-title">🛒 現金升級商店（用賺到的現金強化裝備）</h2> <!-- 商店標題 -->
+        <button class="close-btn" onclick="closeUpgradeShop()">✕</button> <!-- 關閉商店 -->
+      </div> <!-- 標題列結束 -->
+      <div class="upgrade-list"> <!-- 升級項目列表 -->
+        <div class="upgrade-item"> <!-- 升級 1 -->
+          <div class="upg-info"> <!-- 說明 -->
+            <h4>👟 主廚疾風跑鞋</h4> <!-- 名稱 -->
+            <p>跨過關渡紅橋與跑島移動速度提升 55%，趕場更輕鬆！</p> <!-- 效果 -->
+          </div> <!-- 說明結束 -->
+          <button class="buy-btn" id="buy-shoes" onclick="buyUpgrade('shoes', 250)">$250 購買</button> <!-- 購買按鈕 -->
+        </div> <!-- 升級 1 結束 -->
+        <div class="upgrade-item"> <!-- 升級 2 -->
+          <div class="upg-info"> <!-- 說明 -->
+            <h4>🍳 傳說黃金廚具組</h4> <!-- 名稱 -->
+            <p>所有餐點基礎售價永久 +50%，賺錢速度大幅提升！</p> <!-- 效果 -->
+          </div> <!-- 說明結束 -->
+          <button class="buy-btn" id="buy-pan" onclick="buyUpgrade('pan', 450)">$450 購買</button> <!-- 購買按鈕 -->
+        </div> <!-- 升級 2 結束 -->
+        <div class="upgrade-item"> <!-- 升級 3 -->
+          <div class="upg-info"> <!-- 說明 -->
+            <h4>🎪 五島豪華燈串與慶典遮陽棚</h4> <!-- 名稱 -->
+            <p>在 3D 場景中替五座美食島嶼攤位裝上華麗彩色燈串與遮陽棚！</p> <!-- 效果 -->
+          </div> <!-- 說明結束 -->
+          <button class="buy-btn" id="buy-decor" onclick="buyUpgrade('decor', 650)">$650 購買</button> <!-- 購買按鈕 -->
+        </div> <!-- 升級 3 結束 -->
+      </div> <!-- 列表結束 -->
+    </div> <!-- 商店卡片結束 -->
+  </div> <!-- 商店遮罩結束 -->
+
+  <script src="scene.js"></script> <!-- 引入 3D 群島、土耳其地板/裝飾、天上熱氣球與水下世界 -->
+  <script src="sketch.js"></script> <!-- 引入 p5.js 五種獨立廚房玩法、音效與故事系統 -->
+</body> <!-- 網頁主體區塊結束 -->
+</html> <!-- HTML 文件結束 -->
